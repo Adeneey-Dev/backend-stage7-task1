@@ -37,7 +37,7 @@ export class PaymentsController {
   @Post('paystack/webhook')
   @HttpCode(HttpStatus.OK)
   async handleWebhook(
-    @Body() body: unknown,
+    @Body() body: any,
     @Headers('x-paystack-signature') signature: string,
   ) {
     if (!signature) {
