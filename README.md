@@ -66,17 +66,21 @@ env
 # MongoDB Configuration
 
 MONGODB_URI=mongodb://localhost:27017/stage7-backend
+
 PORT=3000
 
 # Google OAuth Configuration
 
 GOOGLE_CLIENT_ID=your_google_client_id_here
+
 GOOGLE_CLIENT_SECRET=your_google_client_secret_here
+
 GOOGLE_CALLBACK_URL=http://localhost:3000/auth/google/callback
 
 # Paystack Configuration
 
 PAYSTACK_SECRET_KEY=sk_test_your_paystack_secret_key_here
+
 PAYSTACK_WEBHOOK_SECRET=your_webhook_secret_here
 
 ## API Endpoints
