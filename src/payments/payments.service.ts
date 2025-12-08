@@ -60,10 +60,6 @@ export class PaymentsService {
       throw new BadRequestException('Amount must be at least 100 kobo (1 NGN)');
     }
 
-    if (!email) {
-      throw new BadRequestException('Email is required');
-    }
-
     const reference = `TXN_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
 
     // Check for existing pending transaction (idempotency)
@@ -115,7 +111,6 @@ export class PaymentsService {
         authorization_url: response.data.data.authorization_url,
       };
     } catch (error: unknown) {
-      // Handle Axios errors properly
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError<PaystackErrorResponse>;
         if (axiosError.response?.data?.message) {
@@ -123,7 +118,6 @@ export class PaymentsService {
         }
       }
 
-      // If it's a BadRequestException already, rethrow it
       if (error instanceof BadRequestException) {
         throw error;
       }
@@ -220,5 +214,13 @@ export class PaymentsService {
       channel: transaction.channel,
       authorization_url: transaction.authorization_url,
     };
+  }
+
+  // Add method to get user transactions
+  async getUserTransactions(email: string) {
+    return await this.transactionModel
+      .find({ email })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 }

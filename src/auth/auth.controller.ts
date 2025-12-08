@@ -9,6 +9,8 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 
 interface GoogleUser {
   googleId: string;
@@ -17,9 +19,21 @@ interface GoogleUser {
   picture: string;
 }
 
+interface JwtUser {
+  userId: string;
+  email: string;
+  name: string;
+}
+
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private jwtService: JwtService,
+    private configService: ConfigService,
+  ) {
+    console.log('🏗️ [AuthController] Initialized');
+  }
 
   @Get('google')
   getGoogleAuthUrl() {
@@ -38,6 +52,7 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleCallback(@Req() req: { user: GoogleUser }, @Res() res: Response) {
+    console.log('📥 [AuthController] Google callback received');
     const user = req.user;
 
     const savedUser = await this.authService.findOrCreateUser({
@@ -47,9 +62,41 @@ export class AuthController {
       googleId: user.googleId,
     });
 
+    console.log('💾 [AuthController] User saved:', savedUser.email);
+
+    // Get JWT secret
+    const jwtSecret = this.configService.get<string>('JWT_SECRET');
+    console.log(
+      '🔐 [AuthController] Creating token with secret:',
+      jwtSecret ? 'YES ✅' : 'NO ❌',
+    );
+    console.log(
+      '🔐 [AuthController] Secret first 20 chars:',
+      jwtSecret?.substring(0, 20),
+    );
+
+    // Create JWT token
+    const payload = {
+      sub: savedUser._id.toString(),
+      email: savedUser.email,
+      name: savedUser.name,
+      picture: savedUser.picture,
+    };
+
+    console.log('📝 [AuthController] Token payload:', payload);
+
+    const token = this.jwtService.sign(payload);
+
+    console.log('✅ [AuthController] Token generated');
+    console.log(
+      '🎫 [AuthController] Token first 50 chars:',
+      token.substring(0, 50),
+    );
+
     return res.json({
       success: true,
       message: 'Google authentication successful',
+      token: token,
       user: {
         user_id: savedUser._id,
         email: savedUser.email,
@@ -57,5 +104,15 @@ export class AuthController {
         picture: savedUser.picture,
       },
     });
+  }
+
+  @Get('validate-token')
+  @UseGuards(AuthGuard('jwt'))
+  validateToken(@Req() req: { user: JwtUser }) {
+    console.log('✅ [AuthController] Token validated for:', req.user.email);
+    return {
+      success: true,
+      user: req.user,
+    };
   }
 }

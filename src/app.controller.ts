@@ -1,12 +1,22 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
-
   @Get()
   getHello(): string {
-    return this.appService.getHello();
+    return 'Hello from Payment API!';
+  }
+
+  @Get('health')
+  getHealth(): object {
+    return {
+      status: 'OK',
+      timestamp: new Date().toISOString(),
+      message: 'API is running',
+      endpoints: {
+        auth: '/auth',
+        payments: '/payments',
+      },
+    };
   }
 }

@@ -9,23 +9,48 @@ import {
   BadRequestException,
   HttpCode,
   HttpStatus,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { PaymentsService } from './payments.service';
+
+interface JwtUser {
+  userId: string;
+  email: string;
+  name: string;
+}
 
 @Controller('payments')
 export class PaymentsController {
-  constructor(private paymentsService: PaymentsService) {}
+  constructor(private paymentsService: PaymentsService) {
+    console.log('[PaymentsController] Initialized');
+  }
 
   @Post('paystack/initiate')
+  @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.CREATED)
-  async initiatePayment(@Body() body: { amount: number; email: string }) {
-    const { amount, email } = body;
+  async initiatePayment(
+    @Req() req: { user: JwtUser },
+    @Body() body: { amount: number },
+  ) {
+    console.log('[PaymentsController] Request reached initiate payment');
+    console.log('[PaymentsController] User:', req.user);
+    console.log('[PaymentsController] Amount:', body.amount);
 
-    if (!amount || !email) {
-      throw new BadRequestException('Amount and email are required');
+    const userEmail = req.user.email;
+    const { amount } = body;
+
+    if (!amount) {
+      throw new BadRequestException('Amount is required');
     }
 
-    const result = await this.paymentsService.initiatePayment(amount, email);
+    const result = await this.paymentsService.initiatePayment(
+      amount,
+      userEmail,
+    );
+
+    console.log('[PaymentsController] Payment initiated:', result.reference);
 
     return {
       success: true,
@@ -40,6 +65,8 @@ export class PaymentsController {
     @Body() body: any,
     @Headers('x-paystack-signature') signature: string,
   ) {
+    console.log('📥 [PaymentsController] Webhook received');
+
     if (!signature) {
       throw new BadRequestException('Missing webhook signature');
     }
@@ -65,6 +92,25 @@ export class PaymentsController {
       success: true,
       message: 'Transaction status retrieved',
       data: transaction,
+    };
+  }
+
+  @Get('my-transactions')
+  @UseGuards(AuthGuard('jwt'))
+  async getUserTransactions(@Req() req: { user: JwtUser }) {
+    console.log(
+      '[PaymentsController] Getting transactions for:',
+      req.user.email,
+    );
+
+    const userEmail = req.user.email;
+
+    const transactions =
+      await this.paymentsService.getUserTransactions(userEmail);
+
+    return {
+      success: true,
+      data: transactions,
     };
   }
 }

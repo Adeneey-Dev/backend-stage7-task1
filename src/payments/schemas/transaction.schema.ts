@@ -25,6 +25,9 @@ export class Transaction extends Document {
 
   @Prop()
   channel: string;
+
+  @Prop({ type: Object })
+  metadata: any; // Optional: for storing additional data like userId
 }
 
 export const TransactionSchema = SchemaFactory.createForClass(Transaction);

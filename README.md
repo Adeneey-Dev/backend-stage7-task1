@@ -1,14 +1,23 @@
-# Task 1: Google Sign-In & Paystack Payment Backend
+# Google Sign-In & Paystack Payment API
 
-A complete NestJS backend implementation for Google OAuth authentication and Paystack payment processing. This project satisfies all requirements for Stage 7 Task 1.
+A NestJS backend application that implements Google OAuth authentication and Paystack payment integration.
 
-## 🚀 Features
+## Features
 
-### ✅ Authentication
+- 🔐 Google OAuth 2.0 authentication
+- 💳 Paystack payment integration
+- 🎫 JWT-based authentication
+- 📊 Transaction management
+- 🔔 Webhook support for real-time payment updates
+- 🗄️ MongoDB database
 
-- Google OAuth 2.0 integration with Passport.js
-- User creation/update in MongoDB
-- Secure callback handling
+## Tech Stack
+
+- **Framework:** NestJS
+- **Database:** MongoDB with Mongoose
+- **Authentication:** Passport (Google OAuth & JWT)
+- **Payment:** Paystack
+- **Language:** TypeScript
 
 ### ✅ Payments
 
@@ -36,7 +45,7 @@ A complete NestJS backend implementation for Google OAuth authentication and Pay
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/backend-stage7-task1.git
+   git clone https://github.com/yourusername/backend-stage7-task1.git
    cd backend-stage7-task1
    Install dependencies:
    ```
@@ -69,6 +78,41 @@ GOOGLE_CALLBACK_URL=http://localhost:3000/auth/google/callback
 
 PAYSTACK_SECRET_KEY=sk_test_your_paystack_secret_key_here
 PAYSTACK_WEBHOOK_SECRET=your_webhook_secret_here
+
+## API Endpoints
+
+### Authentication
+
+- `GET /auth/google` - Get Google OAuth URL
+- `GET /auth/google/callback` - Google OAuth callback
+- `GET /auth/validate-token` - Validate JWT token
+
+### Payments
+
+- `POST /payments/paystack/initiate` - Initiate payment (requires JWT)
+- `POST /payments/paystack/webhook` - Paystack webhook endpoint
+- `GET /payments/:reference/status` - Get transaction status
+- `GET /payments/my-transactions` - Get user transactions (requires JWT)
+
+# Testing
+
+### Test Payment Flow
+
+1. Login with Google to get JWT token
+2. Use token to initiate payment
+3. Complete payment with test card: `4084084084084081`
+4. Check transaction status
+
+### Webhook Testing
+
+For local webhook testing, use ngrok:
+
+```bash
+ngrok http 3000
+```
+
+Update webhook URL in Paystack dashboard with your ngrok URL.
+
 🔧 Setup Instructions
 
 1. MongoDB Setup
@@ -112,223 +156,30 @@ Copy Test Secret Key to .env
 
 (Optional) Set up webhook for testing
 
-📡 API Endpoints
-Authentication
+## Project Structure
 
-1. GET /auth/google
-   Returns Google OAuth URL for authentication.
-
-Response:
-
-json
-{
-"google_auth_url": "https://accounts.google.com/o/oauth2/v2/auth?..."
-} 2. GET /auth/google/callback
-Google OAuth callback endpoint. Automatically called after Google login.
-
-Response:
-
-json
-{
-"success": true,
-"message": "Google authentication successful",
-"user": {
-"user_id": "65f4a3b2c8e9f0123456789a",
-"email": "user@gmail.com",
-"name": "John Doe",
-"picture": "https://lh3.googleusercontent.com/..."
-}
-}
-Payments 3. POST /payments/paystack/initiate
-Initialize a new Paystack payment.
-
-Request:
-
-json
-{
-"amount": 5000,
-"email": "customer@example.com"
-}
-Response (201 Created):
-
-json
-{
-"success": true,
-"message": "Payment initiated successfully",
-"data": {
-"reference": "TXN_1701794861234_123456",
-"authorization_url": "https://checkout.paystack.com/abc123"
-}
-} 4. POST /payments/paystack/webhook
-Paystack webhook endpoint for payment status updates.
-
-Headers:
-
-text
-x-paystack-signature: [signature_from_paystack]
-Response:
-
-json
-{
-"status": true
-} 5. GET /payments/:reference/status
-Check transaction status.
-
-Parameters:
-
-refresh (optional): Set to true to fetch live status from Paystack
-
-Example:
-
-text
-GET /payments/TXN_1701794861234_123456/status?refresh=true
-Response:
-
-json
-{
-"success": true,
-"message": "Transaction status retrieved",
-"data": {
-"reference": "TXN_1701794861234_123456",
-"status": "success",
-"amount": 5000,
-"email": "customer@example.com",
-"paid_at": "2024-01-01T12:00:00.000Z",
-"channel": "card",
-"authorization_url": "https://checkout.paystack.com/abc123"
-}
-}
-🧪 Testing with Postman
-Import Postman Collection
-Open Postman
-
-Click "Import"
-
-Use this collection JSON:
-
-json
-{
-"info": {
-"name": "Task 1 - Google Sign-In & Paystack Payment",
-"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-},
-"item": [
-{
-"name": "1. Get Google Auth URL",
-"request": {
-"method": "GET",
-"header": [],
-"url": "http://localhost:3000/auth/google"
-},
-"response": []
-},
-{
-"name": "2. Initiate Payment",
-"request": {
-"method": "POST",
-"header": [
-{
-"key": "Content-Type",
-"value": "application/json"
-}
-],
-"body": {
-"mode": "raw",
-"raw": "{\n \"amount\": 5000,\n \"email\": \"test@example.com\"\n}"
-},
-"url": "http://localhost:3000/auth/google"
-},
-"response": []
-},
-{
-"name": "3. Check Transaction Status",
-"request": {
-"method": "GET",
-"header": [],
-"url": "http://localhost:3000/payments/TXN_123456/status?refresh=true"
-},
-"response": []
-},
-{
-"name": "4. Webhook Simulation",
-"request": {
-"method": "POST",
-"header": [
-{
-"key": "Content-Type",
-"value": "application/json"
-},
-{
-"key": "x-paystack-signature",
-"value": "test_signature"
-}
-],
-"body": {
-"mode": "raw",
-"raw": "{\n \"event\": \"charge.success\",\n \"data\": {\n \"reference\": \"TXN_123456\",\n \"paid_at\": \"2024-12-06T10:30:00Z\",\n \"channel\": \"card\"\n }\n}"
-},
-"url": "http://localhost:3000/payments/paystack/webhook"
-},
-"response": []
-}
-]
-}
-Testing Steps:
-Start the server:
-
-bash
-npm run start:dev
-Test Google Auth:
-
-Send GET http://localhost:3000/auth/google
-
-Copy the URL from response
-
-Open in browser to test OAuth flow
-
-Test Payment Initiation:
-
-Send POST http://localhost:3000/payments/paystack/initiate
-
-Body: {"amount": 5000, "email": "test@example.com"}
-
-Copy the reference from response
-
-Test Status Check:
-
-Send GET http://localhost:3000/payments/[reference]/status
-
-Add ?refresh=true to force live check
-
-Test Webhook (Optional):
-
-Requires ngrok for local testing
-
-Or use the simulation endpoint with test signature
-
-🏗️ Project Structure
-text
-backend-stage7-task1/
-├── src/
-│ ├── auth/
-│ │ ├── auth.controller.ts # Authentication endpoints
-│ │ ├── auth.service.ts # User management logic
-│ │ ├── google.strategy.ts # Google OAuth strategy
-│ │ ├── schemas/
-│ │ │ └── user.schema.ts # User MongoDB schema
-│ │ └── auth.module.ts # Auth module
-│ ├── payments/
-│ │ ├── payments.controller.ts # Payment endpoints
-│ │ ├── payments.service.ts # Payment logic
-│ │ ├── schemas/
-│ │ │ └── transaction.schema.ts # Transaction schema
-│ │ └── payments.module.ts # Payments module
-│ ├── app.module.ts # Root module
-│ └── main.ts # Application entry point
-├── .env.example # Environment template
+```
+src/
+├── auth/
+│   ├── schemas/
+│   │   └── user.schema.ts
+│   ├── auth.controller.ts
+│   ├── auth.service.ts
+│   ├── auth.module.ts
+│   ├── google.strategy.ts
+│   └── jwt.strategy.ts
+├── payments/
+│   ├── schemas/
+│   │   └── transaction.schema.ts
+│   ├── payments.controller.ts
+│   ├── payments.service.ts
+│   └── payments.module.ts
+├── app.module.ts
+└── main.ts
 ├── .env # Environment variables (not in git)
 ├── package.json # Dependencies
 └── README.md # This file
+
 🗄️ Database Models
 User Model
 typescript
@@ -372,22 +223,6 @@ npm run start:prod - Run production build
 npm run lint - Run ESLint
 
 npm run test - Run tests
-
-🔍 Testing with cURL
-Test Google Auth URL
-bash
-curl http://localhost:3000/auth/google
-Test Payment Initiation
-bash
-curl -X POST http://localhost:3000/payments/paystack/initiate \
- -H "Content-Type: application/json" \
- -d '{"amount": 5000, "email": "test@example.com"}'
-Test Status Check
-bash
-curl "http://localhost:3000/payments/TXN_123456/status?refresh=true"
-🐛 Troubleshooting
-Common Issues:
-MongoDB Connection Failed
 
 bash
 
@@ -485,7 +320,8 @@ Environment variable configuration
 Postman collection for testing
 
 📞 Support
-For issues:
+For issues:+2348069709714
+Email: Oyewolesaheed638@gmail.com
 
 Check console logs for errors
 
@@ -499,8 +335,8 @@ Ensure Google Cloud Console is properly configured
 This project is for educational purposes as part of Stage 7 Task 1.
 
 👨‍💻 Author
-[Your Name]
+[Oyewole Saheed]
 
 Submission Date: December 6, 2024
 
-Task: Task 1 - Google Sign-In & Paystack Payment
+```
